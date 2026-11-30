@@ -1,0 +1,132 @@
+package build.project
+
+import com.goyeau.mill.scalafix.StyleModule
+import mill.*, api.*, scalalib.*, publish.*
+import mill.util.Jvm
+
+trait Tus4sModule extends ScalaModule with StyleModule { outer =>
+  def scalaVersion = Deps.scalaVersion
+  def scalacOptions = super.scalacOptions() ++ Seq(
+    "-feature",
+    "-deprecation",
+    "-unchecked",
+    "-encoding",
+    "UTF-8",
+    "-language:higherKinds",
+    "-Ykind-projector:underscores",
+    "-source:future",
+    "-release",
+    "17",
+    "-Werror",
+    "-indent",
+    "-print-lines",
+    "-Wunused:all"
+  )
+  def consoleScalacOptions = Seq.empty[String]
+
+  // modules live in `modules/<name>`
+  def moduleDir = {
+    val pre = super.moduleDir
+    pre / os.up / "modules" / pre.last
+  }
+
+  def artifactName: T[String] = Task {
+    s"tus4s-${super.artifactName()}"
+  }
+
+  /** Test modules of dependencies (sbt: `dependsOn(x % "test->test")`) */
+  def extraTestModuleDeps: Seq[JavaModule] = Seq.empty
+
+  /** Additional test-only dependencies */
+  def extraTestMvnDeps: Seq[Dep] = Seq.empty
+
+  /** Main class for `<module>.test.run` (sbt: `reStart / mainClass`) */
+  def testMainClass: Option[String] = None
+
+  object test extends ScalaTests with TestModule.Munit with StyleModule {
+    override def moduleDeps: Seq[JavaModule] =
+      super.moduleDeps ++ outer.extraTestModuleDeps
+    def mvnDeps = super.mvnDeps() ++ Deps.munit ++ outer.extraTestMvnDeps
+    def mainClass = Task(outer.testMainClass)
+  }
+}
+
+trait Tus4sPublishModule extends SonatypeCentralPublishModule {
+  def moduleDescription: String
+
+  def pomSettings = PomSettings(
+    description = moduleDescription,
+    organization = "com.github.eikek",
+    url = "https://github.com/eikek/tus4s",
+    licenses = Seq(License.`Apache-2.0`),
+    versionControl = VersionControl.github("eikek", "tus4s"),
+    developers = Seq(Developer("eikek", "Eike Kettner", "https://github.com/eikek"))
+  )
+}
+
+trait CiModule extends Module {
+
+  private def run(ev: Evaluator, selectors: String*): Result[Unit] =
+    ev.evaluate(selectors, SelectMode.Separated).flatMap(_.values).map(_ => ())
+
+  /** Runs all tests with a PostgreSQL server running (sbt: `dbTests`) */
+  def dbTests(ev: Evaluator) = Task.Command(exclusive = true) {
+    Postgres.within(Task.dest / "pg_test_data", Task.log.info(_)) {
+      run(ev, "__.test")
+    }
+  }
+
+  /** Same as the former sbt `ci` alias: lint, (db)tests, readme, publishLocal */
+  def ci(ev: Evaluator) = Task.Command(exclusive = true) {
+    val dataDir = Task.dest / "pg_test_data"
+    val log = Task.log
+    for
+      _ <- run(ev, "__.checkStyle")
+      _ <- Postgres.within(dataDir, log.info(_))(run(ev, "__.test"))
+      _ <- run(ev, "docs.mdoc")
+      _ <- run(ev, "__.publishLocal")
+    yield ()
+  }
+}
+
+// https://github.com/hmf/mdocMill/blob/main/build.sc
+trait MdocModule extends ScalaModule {
+  def scalaVersion = Deps.scalaVersion
+  def scalaMdocVersion: T[String] = Task(Deps.V.mdoc)
+
+  def mdocSources: T[Seq[PathRef]]
+
+  // https://github.com/scalameta/mdoc/issues/702
+  // MDoc has its own dependencies on the Scala compiler and uses those
+  // To use a later version of Scala 3, we need to download that version of the compiler
+  def mdocDep = Task {
+    Seq(
+      mvn"org.scalameta::mdoc:${scalaMdocVersion()}"
+        .exclude("org.scala-lang" -> "scala3-compiler_3")
+        .exclude("org.scala-lang" -> "scala3-library_3"),
+      mvn"org.scala-lang::scala3-compiler:${scalaVersion()}"
+    ).map(Lib.depToBoundDep(_, scalaVersion()))
+  }
+
+  def mdocLibs = Task(defaultResolver().classpath(mdocDep()))
+
+  def mdoc(): Command[PathRef] = Task.Command {
+    val sep = java.io.File.pathSeparator
+    val cp = runClasspath().map(_.path)
+    val rp = mdocLibs().map(_.path)
+    val dir = Task.dest.toIO.getAbsolutePath
+    val dirParams = mdocSources()
+      .flatMap(pr => Seq("--in", pr.path.toIO.getAbsolutePath, "--out", dir))
+    val params = Seq("--classpath", cp.mkString(sep)) ++ dirParams
+
+    Jvm.callProcess(
+      mainClass = "mdoc.Main",
+      classPath = rp.toSeq,
+      jvmArgs = forkArgs(),
+      env = forkEnv(),
+      mainArgs = params,
+      cwd = forkWorkingDir()
+    )
+    PathRef(Task.dest)
+  }
+}

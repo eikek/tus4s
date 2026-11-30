@@ -10,7 +10,9 @@ import tus4s.pg.impl.DbTask
 import tus4s.pg.impl.syntax.*
 import wvlet.airframe.ulid.ULID
 
-/** Establishes connections to the postgres database that is managed by sbts DbTestPlugin. */
+/** Establishes connections to the postgres database that is started by `mill dbTests` or
+  * `mill ci`.
+  */
 trait DbTestBase extends CatsEffectSuite:
   private val dbPort = sys.env.getOrElse("POSTGRES_DB_PORT", "5432")
   private val connBase = ConnectionResource.simple[IO](

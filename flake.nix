@@ -1,6 +1,6 @@
 {
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
     devshell-tools.url = "github:eikek/devshell-tools";
     flake-utils.url = "github:numtide/flake-utils";
   };
@@ -14,7 +14,7 @@
     flake-utils.lib.eachDefaultSystem (system: let
       pkgs = nixpkgs.legacyPackages.${system};
       ciPkgs = with pkgs; [
-        devshell-tools.packages.${system}.sbt17
+        devshell-tools.packages.${system}.mill1_17
         devshell-tools.packages.${system}.postgres-fg
         jdk17
       ];
@@ -25,7 +25,6 @@
           scala-cli
           tusc-sh
           postgresql
-          bloop
           metals
         ]);
     in {
@@ -37,7 +36,6 @@
         };
         ci = pkgs.mkShellNoCC {
           buildInputs = ciPkgs;
-          SBT_OPTS = "-Xmx2G -Xss4m";
         };
       };
     });

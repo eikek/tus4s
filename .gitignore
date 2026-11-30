@@ -1,2 +1,6 @@
 target/
 contact.db.*
+out/
+.bsp/
+.metals/
+.direnv/
