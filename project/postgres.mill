@@ -1,0 +1,51 @@
+package build.project
+
+import mill.api.Result
+
+/** Starts/stops a PostgreSQL server for running tests (former sbt DbTestPlugin).
+  *
+  * Requires `postgres-fg` and `pg_isready` on the PATH. The port can be changed via the
+  * env variable `POSTGRES_DB_PORT` (default 5432).
+  */
+object Postgres:
+  private def port = sys.env.getOrElse("POSTGRES_DB_PORT", "5432")
+
+  def within[A](dataDir: os.Path, log: String => Unit)(body: => Result[A]): Result[A] =
+    log(s"Starting PostgreSQL server in $dataDir…")
+    val proc = os
+      .proc("postgres-fg", dataDir.toString, port)
+      .spawn(stdout = os.Inherit, mergeErrIntoOut = true)
+    try
+      if !waitForPostgres(proc, log) then
+        Result.Failure("Could not start postgres")
+      else
+        log("Running tests…")
+        body
+    finally stop(proc)
+
+  private def waitForPostgres(
+      proc: os.SubProcess,
+      log: String => Unit,
+      tries: Int = 0
+  ): Boolean =
+    if !proc.isAlive() then
+      log("PostgreSQL did not start up properly")
+      false
+    else if tries >= 50 then
+      log("Cannot connect to postgres. Giving up")
+      false
+    else
+      Thread.sleep(100)
+      val rc = os
+        .proc("pg_isready", "-d", "postgres", "-h", "localhost", "-p", port)
+        .call(check = false, stdout = os.Pipe, stderr = os.Pipe)
+        .exitCode
+      if rc == 0 then true
+      else
+        log("Waiting for postgres to come up…")
+        waitForPostgres(proc, log, tries + 1)
+
+  private def stop(p: os.SubProcess): Unit =
+    p.destroy(shutdownGracePeriod = 2000)
+    p.waitFor(10000)
+    ()

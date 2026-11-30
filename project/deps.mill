@@ -1,0 +1,69 @@
+package build.project
+
+import mill._, scalalib._
+
+object Deps {
+  val scalaVersion = "3.3.6"
+
+  object V {
+    val http4s = "0.23.30"
+    val munit = "1.2.1"
+    val munitScalaCheck = "1.2.0"
+    val munitCatsEffect = "2.1.0"
+    val scribe = "3.17.0"
+    val catsEffect = "3.6.3"
+    val fs2 = "3.12.2"
+    val catsParse = "1.1.0"
+    val postgres = "42.7.8"
+    val ulid = "2025.1.20"
+    val mdoc = "2.8.0"
+  }
+
+  val postgres = Seq(
+    mvn"org.postgresql:postgresql:${V.postgres}"
+  )
+
+  val ulid = Seq(
+    mvn"org.wvlet.airframe::airframe-ulid:${V.ulid}"
+  )
+
+  val catsParse = Seq(
+    mvn"org.typelevel::cats-parse:${V.catsParse}"
+  )
+
+  val catsEffect = Seq(
+    mvn"org.typelevel::cats-effect:${V.catsEffect}"
+  )
+
+  val fs2Core = Seq(
+    mvn"co.fs2::fs2-core:${V.fs2}"
+  )
+  val fs2Io = Seq(
+    mvn"co.fs2::fs2-io:${V.fs2}"
+  )
+
+  val scribe = Seq(
+    mvn"com.outr::scribe:${V.scribe}",
+    mvn"com.outr::scribe-slf4j2:${V.scribe}",
+    mvn"com.outr::scribe-cats:${V.scribe}"
+  )
+
+  val http4sCore = Seq(
+    mvn"org.http4s::http4s-core:${V.http4s}"
+  )
+  val http4sDsl = Seq(
+    mvn"org.http4s::http4s-dsl:${V.http4s}"
+  )
+  val http4sEmber = Seq(
+    mvn"org.http4s::http4s-ember-server:${V.http4s}"
+  )
+  val http4sClient = Seq(
+    mvn"org.http4s::http4s-client:${V.http4s}"
+  )
+
+  val munit = Seq(
+    mvn"org.scalameta::munit:${V.munit}",
+    mvn"org.scalameta::munit-scalacheck:${V.munitScalaCheck}",
+    mvn"org.typelevel::munit-cats-effect:${V.munitCatsEffect}"
+  )
+}
