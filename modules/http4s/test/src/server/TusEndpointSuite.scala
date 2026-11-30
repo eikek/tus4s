@@ -36,8 +36,12 @@ abstract class TusEndpointSuite(endpoint: Resource[IO, Endpoint[IO]])
       head = Method.HEAD(baseUri / "file11")
       _ <- client.run(head).use(assertStatus(Status.NotFound))
 
-      patch = Method.PATCH(baseUri / "file11")
-      _ <- client.run(head).use(assertStatus(Status.NotFound))
+      patch = Method
+        .PATCH("hello".getBytes(), baseUri / "file11")
+        .withContentType(Headers.contentTypeOffsetOctetStream)
+        .putHeaders(UploadOffset(ByteSize.zero))
+        .putHeaders(TusResumable.V1_0_0)
+      _ <- client.run(patch).use(assertStatus(Status.NotFound))
     yield ()
 
   test("options request"):
@@ -470,7 +474,7 @@ abstract class TusEndpointSuite(endpoint: Resource[IO, Endpoint[IO]])
       concat = Method
         .POST(baseUri)
         .putHeaders(UploadConcat.createFinal(NonEmptyList.of(uri1, uri2)))
-      _ <- client.run(concat).use(assertStatus(Status.UnprocessableEntity))
+      _ <- client.run(concat).use(assertStatus(Status.UnprocessableContent))
     yield ()
 
   def createUpload(

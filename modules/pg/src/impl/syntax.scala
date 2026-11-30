@@ -59,8 +59,9 @@ object syntax {
     def evaluateT[B](f: A => DbTask[F, B]): DbTask[F, B] =
       Kleisli(conn => self.run(conn).use(a => f(a).run(conn)))
 
-    def evaluate[B](f: A => B)(using Sync[F]): DbTask[F, B] =
-      evaluateT(a => DbTask.lift(f(a)))
+  extension [F[_]: Sync, A](self: DbTaskR[F, A])
+    def evaluate[B](f: A => B): DbTask[F, B] =
+      self.evaluateT(a => DbTask.lift(f(a)))
 
   extension [F[_], A](self: DbTask[F, A])
     def resource: DbTaskR[F, A] =

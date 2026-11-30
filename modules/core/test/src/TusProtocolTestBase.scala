@@ -162,7 +162,7 @@ abstract class TusProtocolTestBase extends CatsEffectSuite:
         .fromByteVector[IO](data)
         .copy(contentLength = ByteSize.kb(1).some, uploadLength = ByteSize.kb(1).some)
       tp.create(req).map {
-        case CreationResult.UploadTooLarge(max, cur) =>
+        case CreationResult.UploadTooLarge(max, _) =>
           assertEquals(max, ByteSize.kb(2))
         case r =>
           fail(s"Unexpected upload result: $r")
@@ -225,7 +225,7 @@ abstract class TusProtocolTestBase extends CatsEffectSuite:
         req = UploadRequest
           .fromByteVector[IO](data)
           .copy(uploadLength = ByteSize.bytes(data.length + 2).some)
-        r1 <- tp.receiveSuccess(id, req)
+        _ <- tp.receiveSuccess(id, req)
         res <- tp.receive(id, req.copy(offset = ByteSize.bytes(data.length - 1)))
         _ = res match
           case ReceiveResult.OffsetMismatch(offset) =>

@@ -85,7 +85,7 @@ final class FsTusProtocol[F[_]: Sync: Files](
               .map(_ => ReceiveResult.ChecksumMismatch.pure[F])
 
             checksumMismatch.getOrElse:
-              (e.append(temp, newState) >> e.writeState(newState))
+              (e.append(temp) >> e.writeState(newState))
                 .as(ReceiveResult.Success(newState.offset, None))
           }
       }
@@ -116,7 +116,7 @@ final class FsTusProtocol[F[_]: Sync: Files](
                       .map(_ => CreationResult.ChecksumMismatch.pure[F])
 
                     checksumMismatch.getOrElse:
-                      (e.append(temp, state) >> e.writeState(state))
+                      (e.append(temp) >> e.writeState(state))
                         .as(CreationResult.Success(e.id, state.offset, None))
             }
           else

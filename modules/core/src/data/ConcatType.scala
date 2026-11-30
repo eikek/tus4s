@@ -1,7 +1,6 @@
 package tus4s.core.data
 
 import cats.data.NonEmptyList
-import cats.syntax.all.*
 
 import tus4s.core.internal.StringUtil
 

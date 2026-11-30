@@ -49,7 +49,7 @@ final private case class UploadEntry(
     }
     Resource.make(create)(tc => Files[F].deleteIfExists(dir / tc.id).void)
 
-  def append[F[_]: Files: Sync](temp: TempChunk, state: UploadState): F[Unit] =
+  def append[F[_]: Files: Sync](temp: TempChunk): F[Unit] =
     val src = dir / temp.id
     val target = dataFile
     val flags = Flags(Flag.Append, Flag.Create)
@@ -82,7 +82,7 @@ private object UploadEntry:
     val entryDir = dir / id.value
     Files[F].createDirectories(entryDir).as(UploadEntry(id, entryDir))
 
-  def delete[F[_]: Files: Functor](dir: Path, id: UploadId): F[Unit] =
+  def delete[F[_]: Files](dir: Path, id: UploadId): F[Unit] =
     Files[F].deleteRecursively(dir / id.value)
 
   def copyAll[F[_]: Files: Sync](
