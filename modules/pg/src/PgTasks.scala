@@ -37,7 +37,6 @@ private[pg] class PgTasks[F[_]: Sync](table: String):
               insertFile(
                 id,
                 req.dataChunked(chunkSize, maxSize),
-                maxSize,
                 req.checksum.map(_.algorithm)
               )
             else DbTask.pure(ByteSize.zero -> Hash(Chunk.empty))
@@ -111,7 +110,6 @@ private[pg] class PgTasks[F[_]: Sync](table: String):
   def insertFile(
       id: UploadId,
       data: Stream[F, Chunk[Byte]],
-      maxSize: Option[ByteSize],
       alg: Option[ChecksumAlgorithm]
   ): DbTask[F, (ByteSize, Hash)] =
     for

@@ -75,7 +75,7 @@ final class TusEndpoint[F[_]: Sync](
             Created.headers(Location(base / id)).withTusResumable
 
           case ConcatResult.PartsNotFound(ids) =>
-            UnprocessableEntity(
+            UnprocessableContent(
               s"Some partials could not be found: $ids"
             ).withTusResumable
 

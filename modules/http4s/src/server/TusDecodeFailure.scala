@@ -41,11 +41,11 @@ object TusDecodeFailure:
     val message: String =
       show"The server doesn't support the extension or extension variant: $ext"
     def toHttpResponse[F[_]](httpVersion: HttpVersion): Response[F] =
-      Response(Status.UnprocessableEntity, httpVersion)
+      Response(Status.UnprocessableContent, httpVersion)
         .withEntity(message)(EntityEncoder.stringEncoder[F])
 
   final case class PartialUriError(msg: String) extends TusDecodeFailure:
     val message: String = show"There was an error resolving partial uris: $msg"
     def toHttpResponse[F[_]](httpVersion: HttpVersion): Response[F] =
-      Response(Status.UnprocessableEntity, httpVersion)
+      Response(Status.UnprocessableContent, httpVersion)
         .withEntity(message)(EntityEncoder.stringEncoder[F])
